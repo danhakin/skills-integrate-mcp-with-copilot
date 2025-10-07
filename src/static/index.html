@@ -15,6 +15,17 @@
     <main>
       <section id="activities-container">
         <h3>Available Activities</h3>
+
+        <!-- Search and sort controls -->
+        <div id="controls" class="controls">
+          <input type="search" id="search" placeholder="Search activities..." aria-label="Search activities" />
+          <select id="sort">
+            <option value="name-asc">Sort: Name (A→Z)</option>
+            <option value="name-desc">Sort: Name (Z→A)</option>
+            <option value="availability">Sort: Availability (fewest spots)</option>
+          </select>
+        </div>
+
         <div id="activities-list">
           <!-- Activities will be loaded here -->
           <p>Loading activities...</p>

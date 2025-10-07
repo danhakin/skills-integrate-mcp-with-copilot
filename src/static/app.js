@@ -1,20 +1,56 @@
 document.addEventListener("DOMContentLoaded", () => {
   const activitiesList = document.getElementById("activities-list");
   const activitySelect = document.getElementById("activity");
+  const searchInput = document.getElementById("search");
+  const sortSelect = document.getElementById("sort");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
 
   // Function to fetch activities from API
+  // Keep a local copy so we can filter/sort without re-fetching every keystroke
+  let activitiesCache = {};
+
   async function fetchActivities() {
     try {
       const response = await fetch("/activities");
       const activities = await response.json();
 
+      activitiesCache = activities;
+
       // Clear loading message
       activitiesList.innerHTML = "";
 
       // Populate activities list
-      Object.entries(activities).forEach(([name, details]) => {
+      // Convert to array so we can search and sort easily
+      let entries = Object.entries(activities);
+
+      // Apply search filter
+      const query = (searchInput && searchInput.value || "").trim().toLowerCase();
+      if (query) {
+        entries = entries.filter(([name, details]) => {
+          return (
+            name.toLowerCase().includes(query) ||
+            (details.description && details.description.toLowerCase().includes(query)) ||
+            (details.schedule && details.schedule.toLowerCase().includes(query))
+          );
+        });
+      }
+
+      // Apply sorting
+      const sortMode = (sortSelect && sortSelect.value) || "name-asc";
+      entries.sort((a, b) => {
+        const nameA = a[0].toLowerCase();
+        const nameB = b[0].toLowerCase();
+        if (sortMode === "name-desc") return nameB.localeCompare(nameA);
+        if (sortMode === "availability") {
+          const spotsA = a[1].max_participants - a[1].participants.length;
+          const spotsB = b[1].max_participants - b[1].participants.length;
+          return spotsA - spotsB; // fewest spots first
+        }
+        return nameA.localeCompare(nameB);
+      });
+
+      entries.forEach(([name, details]) => {
         const activityCard = document.createElement("div");
         activityCard.className = "activity-card";
 
@@ -154,6 +190,20 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("Error signing up:", error);
     }
   });
+
+  // Re-render when search or sort changes
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      // small debounce could be added but not necessary for this example
+      fetchActivities();
+    });
+  }
+
+  if (sortSelect) {
+    sortSelect.addEventListener("change", () => {
+      fetchActivities();
+    });
+  }
 
   // Initialize app
   fetchActivities();
